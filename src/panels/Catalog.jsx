@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { router } from '../routes';
 import { API_URL } from '../api';
-
+import { ITEM_PLACEHOLDER } from '../utils/placeholder';
 
 // Список всех вещей в каталоге
 const ITEMS_LIST = [];
@@ -265,7 +265,7 @@ export const Catalog = (props) => {
               className="header-avatar"
               onError={(e) => {
                 e.currentTarget.onerror = null;
-                e.currentTarget.src = '/icons/profile.png';
+                e.currentTarget.src = ITEM_PLACEHOLDER;
               }}
             />
           </header>
@@ -371,7 +371,14 @@ export const Catalog = (props) => {
                         onClick={() => handleOpenItem(item)}
                       >
                         <div className="item-image-wrapper shadow-volume">
-                          <img src={item.image} alt={item.title} />
+                          <img
+                            src={item.image}
+                            alt={item.title}
+                            onError={(e) => {
+                              e.currentTarget.onerror = null;
+                              e.currentTarget.src = ITEM_PLACEHOLDER;
+                            }}
+                          />
                           <button
                             type="button"
                             className={`heart-icon shadow-sm ${isFavorite ? 'active' : ''}`}

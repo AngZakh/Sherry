@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { router } from '../routes';
 import { API_URL } from '../api';
-
+import { ITEM_PLACEHOLDER } from '../utils/placeholder';
 
 // TODO: BACKEND — временные моки для работы фронтенда без сервера
 const CITIES_MOCK = [
@@ -145,7 +145,7 @@ export const Profile = ({ fetchedUser, ...props }) => {
               ? b.item_photo.startsWith('http')
                 ? b.item_photo
                 : `${API_URL}${b.item_photo}`
-              : '/images/items/drill.jpg',
+              : ITEM_PLACEHOLDER,
             periodText: `${b.start_date} – ${b.end_date}`,
             totalPriceText: b.total_price > 0 ? `${b.total_price} ₽` : 'Бесплатно',
             status: b.status,
@@ -580,7 +580,7 @@ export const Profile = ({ fetchedUser, ...props }) => {
               <div className="profile-upcoming-body">
                 <div className="profile-upcoming-img-wrap">
                   <img
-                    src={currentBookingDraft.itemImage || '/images/items/drill.jpg'}
+                    src={currentBookingDraft.itemImage || ITEM_PLACEHOLDER}
                     alt={currentBookingDraft.itemTitle}
                   />
                 </div>
@@ -636,7 +636,7 @@ export const Profile = ({ fetchedUser, ...props }) => {
                   ? it.photos[0].startsWith('http')
                     ? it.photos[0]
                     : `${API_URL}${it.photos[0]}`
-                  : '/images/items/drill.jpg',
+                  : ITEM_PLACEHOLDER,
             }));
 
             const mockItemsWithStatus = PROFILE_MOCK.myItems.map((it) => ({
@@ -747,7 +747,7 @@ export const Profile = ({ fetchedUser, ...props }) => {
                             ownerId: req.ownerId || 902,
                             title: req.itemTitle || 'Аренда вещи',
                             price: req.totalPriceText || req.priceLabel || '350 ₽ / день',
-                            image: req.itemImage || '/images/items/headphones.jpg',
+                            image: req.itemImage || ITEM_PLACEHOLDER,
                             hasCompletedRent: req.status === 'completed',
                           })
                         );
@@ -756,7 +756,7 @@ export const Profile = ({ fetchedUser, ...props }) => {
                     >
                       <div className="favorite-row-img-wrap">
                         <img
-                          src={req.itemImage || '/images/items/headphones.jpg'}
+                          src={req.itemImage || ITEM_PLACEHOLDER}
                           alt={req.itemTitle || 'Аренда вещи'}
                         />
                       </div>
@@ -771,7 +771,7 @@ export const Profile = ({ fetchedUser, ...props }) => {
                           </p>
                           {(req.status === 'pending' || req.status === 'approved') && (
                             <a
-                              href={`https://vk.ru/{req.ownerId}`}
+                              href={`https://vk.ru/id${req.ownerId}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="profile-settings-link"

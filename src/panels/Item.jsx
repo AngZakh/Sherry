@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { router } from '../routes';
 import { API_URL } from '../api';
+import { ITEM_PLACEHOLDER } from '../utils/placeholder';
 
 // Названия месяцев и дней недели для календаря
 const MONTHS_NOMINATIVE = [
@@ -168,8 +169,25 @@ export const Item = (props) => {
           }
         })
         .catch(() => {});
+
+      fetch(`${API_URL}/api/bookings`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+        .then((r) => (r.ok ? r.json() : []))
+        .then((bookings) => {
+          if (Array.isArray(bookings)) {
+            const approved = bookings.some(
+              (b) =>
+                Number(b.item_id) === Number(itemId) &&
+                (b.status === 'approved' || b.status === 'completed')
+            );
+            setHasApprovedBooking(approved);
+          }
+        })
+        .catch(() => {});
     }
   }, [selectedItem?.id]);
+
 
   useEffect(() => {
     if (!dbDetail) return;
@@ -299,28 +317,10 @@ export const Item = (props) => {
 
   // Проверяем, брал ли пользователь эту вещь раньше (чтобы показать кнопку отзыва)
     // Проверяем, брал ли пользователь эту вещь раньше (чтобы показать кнопку отзыва)
-  let hasUsedItem = false;
-  if (!isAuthor) {
-    if (selectedItem && selectedItem.hasCompletedRent) {
-      hasUsedItem = true;
-    } else {
-      try {
-        const completedIds = JSON.parse(localStorage.getItem('completed_rentals'));
-        if (Array.isArray(completedIds) && completedIds.includes(itemId)) {
-          hasUsedItem = true;
-        }
-      } catch (error) {
-        hasUsedItem = false;
-      }
-    }
-
-    try {
-      const requests = JSON.parse(localStorage.getItem('rental_requests'));
-      if (Array.isArray(requests) && requests.some((r) => Number(r.itemId) === Number(itemId))) {
-        hasUsedItem = true;
-      }
-    } catch (error) {}
-  }
+    const [hasApprovedBooking, setHasApprovedBooking] = useState(
+    Boolean(selectedItem && selectedItem.hasCompletedRent)
+  );
+  const hasUsedItem = !isAuthor && hasApprovedBooking;
 
 
   // Занятые дни в календаре
@@ -340,7 +340,7 @@ export const Item = (props) => {
   });
 
   // Собираем данные о товаре для вывода на экран
-  let mainImage = '/images/items/drill.jpg';
+  let mainImage = ITEM_PLACEHOLDER;
   if (selectedItem && selectedItem.image) {
     mainImage = selectedItem.image;
   }
@@ -684,6 +684,10 @@ export const Item = (props) => {
             src={itemData.images[currentPhoto]}
             alt={itemData.title}
             className="item-gallery-image"
+            onError={(e) => {
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = ITEM_PLACEHOLDER;
+            }}
           />
         </div>
 
@@ -931,78 +935,84 @@ export const Item = (props) => {
             );
           })}
 
-          {/* Кнопка отзыва для тех, кто уже брал вещь */}
-          {!isAuthor && hasUsedItem && !isReviewFormOpen && (
-            <button
-              type="button"
-              className="btn-write-review"
-              onClick={() => setIsReviewFormOpen(true)}
-            >
-              Написать отзыв
-            </button>
-          )}
+          {(() => {
+            const hasAlreadyReviewed =
+              addedReviews.length > 0 ||
+              (currentUserName &&
+                itemData.reviews.some(
+                  (r) => (r.author || '').trim().toLowerCase() === currentUserName
+                ));
 
-          {/* Форма нового отзыва */}
-          {!isAuthor && hasUsedItem && isReviewFormOpen && (
-            <div className="item-review-form">
-              <div className="review-form-title">Оцените вещь</div>
+            if (isAuthor || !hasUsedItem || hasAlreadyReviewed) return null;
 
-              <div className="review-stars-select">
-                {[1, 2, 3, 4, 5].map((starNumber) => {
-                  const starClass =
-                    starNumber <= newReviewRating
-                      ? 'review-star-btn active'
-                      : 'review-star-btn';
+            return !isReviewFormOpen ? (
+              <button
+                type="button"
+                className="btn-write-review"
+                onClick={() => setIsReviewFormOpen(true)}
+              >
+                Написать отзыв
+              </button>
+            ) : (
+              <div className="item-review-form">
+                <div className="review-form-title">Оцените вещь</div>
 
-                  return (
-                    <button
-                      key={starNumber}
-                      type="button"
-                      className={starClass}
-                      onClick={() => setNewReviewRating(starNumber)}
-                    >
-                      <img
-                        src="/star.png"
-                        alt="Звезда"
-                        className="review-star-select-icon"
-                      />
-                    </button>
-                  );
-                })}
+                <div className="review-stars-select">
+                  {[1, 2, 3, 4, 5].map((starNumber) => {
+                    const starClass =
+                      starNumber <= newReviewRating
+                        ? 'review-star-btn active'
+                        : 'review-star-btn';
+
+                    return (
+                      <button
+                        key={starNumber}
+                        type="button"
+                        className={starClass}
+                        onClick={() => setNewReviewRating(starNumber)}
+                      >
+                        <img
+                          src="/star.png"
+                          alt="Звезда"
+                          className="review-star-select-icon"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <textarea
+                  className="review-textarea"
+                  rows="3"
+                  placeholder="Расскажите, как прошла аренда..."
+                  value={newReviewText}
+                  onChange={(e) => setNewReviewText(e.target.value)}
+                />
+
+                <div className="review-form-actions">
+                  <button
+                    type="button"
+                    className="btn-item-secondary"
+                    onClick={() => {
+                      setIsReviewFormOpen(false);
+                      setNewReviewText('');
+                    }}
+                  >
+                    Отмена
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-item-book"
+                    disabled={!newReviewText.trim()}
+                    onClick={handleAddReview}
+                  >
+                    Отправить
+                  </button>
+                </div>
               </div>
-
-              <textarea
-                className="review-textarea"
-                rows="3"
-                placeholder="Расскажите, как прошла аренда..."
-                value={newReviewText}
-                onChange={(e) => setNewReviewText(e.target.value)}
-              />
-
-              <div className="review-form-actions">
-                <button
-                  type="button"
-                  className="btn-item-secondary"
-                  onClick={() => {
-                    setIsReviewFormOpen(false);
-                    setNewReviewText('');
-                  }}
-                >
-                  Отмена
-                </button>
-                <button
-                  type="button"
-                  className="btn-item-book"
-                  disabled={!newReviewText.trim()}
-                  onClick={handleAddReview}
-                >
-                  Отправить
-                </button>
-              </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
-
         {/* Плашка условий залога и самовывоза */}
         <div className="item-conditions-card">
           <div className="item-conditions-title">{itemData.conditionsTitle}</div>
@@ -1063,13 +1073,16 @@ export const Item = (props) => {
             </button>
 
             <div className="item-secondary-actions">
-              <button
-                type="button"
+              <a
+                href={`https://vk.ru/id${itemData.owner.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="btn-item-secondary"
-                onClick={() => router.navigate('/notifications')}
+                style={{ textDecoration: 'none' }}
               >
                 Написать
-              </button>
+              </a>
+
 
               <button
                 type="button"

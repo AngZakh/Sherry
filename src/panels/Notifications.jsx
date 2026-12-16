@@ -103,7 +103,7 @@ export const Notifications = (props) => {
             bookingId: b.id,
             type: 'incoming_request',
             requestStatus: b.status,
-            applicantId: b.renter_vk_id,
+            chatUserId: b.renter_vk_id,
             section: 'today',
             createdAt: Date.now(),
             title: 'Заявка на вашу вещь',
@@ -112,11 +112,35 @@ export const Notifications = (props) => {
             unread: b.status === 'pending',
           }));
 
+        const myRequestsStatus = bookings
+          .filter(
+            (b) =>
+              b.renter_vk_id === myVkId &&
+              (b.status === 'approved' || b.status === 'rejected') &&
+              !deletedIds.includes(`req-${b.id}-${b.status}`)
+          )
+          .map((b) => ({
+            id: `req-${b.id}-${b.status}`,
+            bookingId: b.id,
+            type: 'request_result',
+            requestStatus: b.status,
+            chatUserId: b.owner_vk_id,
+            section: 'today',
+            createdAt: Date.now(),
+            title: b.status === 'approved' ? 'Заявка одобрена!' : 'Заявка отклонена',
+            text:
+              b.status === 'approved'
+                ? `${b.owner_name} одобрил(а) аренду «${b.item_title}» с ${b.start_date} по ${b.end_date}. Напишите владельцу, чтобы договориться о встрече.`
+                : `${b.owner_name} отклонил(а) вашу заявку на «${b.item_title}».`,
+            icon: '/icons/bell.png',
+            unread: true,
+          }));
+
         setNotifications((prev) => {
           const nonBooking = prev.filter(
             (n) => !String(n.id).startsWith('booking-') && !String(n.id).startsWith('req-')
           );
-          const next = [...incoming, ...nonBooking];
+          const next = [...incoming, ...myRequestsStatus, ...nonBooking];
           localStorage.setItem('notifications_list', JSON.stringify(next));
           return next;
         });
@@ -259,7 +283,18 @@ export const Notifications = (props) => {
           )}
 
           <div className="notification-actions-row">
-            {item.linkText ? (
+            {item.requestStatus === 'approved' && item.chatUserId ? (
+              <a
+                href={`https://vk.ru/id${item.chatUserId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="notification-link"
+                style={{ textDecoration: 'none' }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                Написать
+              </a>
+            ) : item.linkText ? (
               <span className="notification-link">{item.linkText}</span>
             ) : (
               <span />

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { router } from '../routes';
 import { API_URL } from '../api';
-
+import { ITEM_PLACEHOLDER } from '../utils/placeholder';
 
 const MAX_PHOTOS = 5;
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 МБ
@@ -162,14 +162,19 @@ export const NewItem = (props) => {
     return '';
   });
 
-  const [noDeposit, setNoDeposit] = useState(true);
-  const [depositAmount, setDepositAmount] = useState('');
+  const [noDeposit, setNoDeposit] = useState(
+    editingItem && editingItem.noDeposit !== undefined ? Boolean(editingItem.noDeposit) : true
+  );
+  const [depositAmount, setDepositAmount] = useState(
+    editingItem && editingItem.depositAmount ? String(editingItem.depositAmount) : ''
+  );
 
   const [currentMonthDate, setCurrentMonthDate] = useState(
     new Date(today.getFullYear(), today.getMonth(), 1)
   );
-  const [unavailableDates, setUnavailableDates] = useState([]);
-
+  const [unavailableDates, setUnavailableDates] = useState(
+    editingItem && Array.isArray(editingItem.unavailableDates) ? editingItem.unavailableDates : []
+  );
   // Валидация количества, формата и веса загружаемых фотографий
   function handleFilesSelect(e) {
     const selectedFiles = Array.from(e.target.files || []);
@@ -276,9 +281,16 @@ export const NewItem = (props) => {
           }
           const upData = await upRes.json();
           uploadedUrls.push(upData.url);
-        } else if (photo.preview && !photo.preview.startsWith('blob:')) {
-          uploadedUrls.push(photo.preview.replace(API_URL, ''));
-        }
+          } else if (
+            photo.preview &&
+            !photo.preview.startsWith('blob:') &&
+            !photo.preview.startsWith('data:') &&
+            !photo.preview.includes('no-photo') &&
+            photo.preview !== ITEM_PLACEHOLDER
+          ) {
+            uploadedUrls.push(photo.preview.replace(API_URL, ''));
+          }
+
       }
 
       // 2. Переводим timestamps в формат YYYY-MM-DD
@@ -332,24 +344,34 @@ export const NewItem = (props) => {
   // TODO: BACKEND — сохранение черновика POST /api/items/draft
   function handleSaveDraft() {
     const districtPart = location.split('·')[1]?.trim() || 'Центральный';
+    const firstPhotoUrl =
+      photos.length > 0 && photos[0].preview && !photos[0].preview.startsWith('blob:')
+        ? photos[0].preview
+        : ITEM_PLACEHOLDER;
+
     const draftPayload = {
-      id: 'draft-item',
+      id: 'draft-' + Date.now(),
       title: title.trim() || 'Черновик объявления',
+      rawTitle: title,
       category,
-      description: description.trim(),
       location,
-      district: districtPart,
+      district: `${districtPart} район`,
+      description,
+      price: pricePerDay ? `${pricePerDay} ₽ / день` : 'Бесплатно',
       pricePerDay,
-      price: pricePerDay ? `${Number(pricePerDay)} ₽ / день` : 'Цена не указана',
       noDeposit,
       depositAmount,
-      image: photos[0]?.preview || '/images/items/projector.jpg',
       unavailableDates,
       status: 'Черновик',
+      image: firstPhotoUrl,
+      images: [firstPhotoUrl],
     };
+
     localStorage.setItem('new_item_draft', JSON.stringify(draftPayload));
     router.navigate('/profile');
   }
+
+
 
 
   const unavailableRangeText = formatUnavailableRange(unavailableDates);
@@ -534,13 +556,11 @@ export const NewItem = (props) => {
               type="text"
               inputMode="numeric"
               className="new-item-price-input"
-              placeholder="700"
               value={pricePerDay}
               onChange={(e) => setPricePerDay(e.target.value.replace(/\D/g, ''))}
             />
             <span className="new-item-price-unit">₽ / день</span>
           </div>
-          <p className="new-item-hint">Похожие вещи сдают за 500–800 ₽ в день.</p>
 
           <label className="new-item-deposit-row">
             <span>Залог не требуется</span>

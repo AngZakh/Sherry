@@ -3,6 +3,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { router } from '../routes';
 import { API_URL } from '../api';
+import { ITEM_PLACEHOLDER } from '../utils/placeholder';
 
 // Координаты районов города для кнопок на карте
 const DISTRICTS_COORDS = {
@@ -105,7 +106,7 @@ export const Map = (props) => {
                   ? item.photos[0].startsWith('http')
                     ? item.photos[0]
                     : `${API_URL}${item.photos[0].startsWith('/') ? '' : '/'}${item.photos[0]}`
-                  : '/images/items/drill.jpg',
+                  : ITEM_PLACEHOLDER,
             }));
             setItems(formatted);
           }

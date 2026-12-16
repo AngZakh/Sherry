@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { router } from '../routes';
 import { API_URL } from '../api';
-
+import { ITEM_PLACEHOLDER } from '../utils/placeholder';
 
 function loadFavoriteIds() {
   try {
@@ -42,7 +42,7 @@ export const Favorites = (props) => {
               ? item.photos[0].startsWith('http')
                 ? item.photos[0]
                 : `${API_URL}${item.photos[0]}`
-              : '/images/items/drill.jpg',
+              : ITEM_PLACEHOLDER,
         }));
         setAllItems(formatted);
       })
