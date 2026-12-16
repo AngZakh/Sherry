@@ -85,7 +85,7 @@ export const Catalog = (props) => {
                   ? item.photos[0].startsWith('http')
                     ? item.photos[0]
                     : `${API_URL}${item.photos[0]}`
-                  : '/images/items/drill.jpg',
+                  : 'ITEM_PLACEHOLDER',
             }));
             setItems(formatted);
           }
@@ -135,18 +135,16 @@ export const Catalog = (props) => {
 
 
   // Считаем новые заявки для колокольчика
-  let rentalRequests = [];
+  let unreadNotifications = 0;
   try {
-    const parsed = JSON.parse(localStorage.getItem('rental_requests'));
-    if (Array.isArray(parsed)) {
-      rentalRequests = parsed;
+    const savedNotifs = JSON.parse(localStorage.getItem('notifications_list'));
+    if (Array.isArray(savedNotifs)) {
+      unreadNotifications = savedNotifs.filter((item) => item.unread).length;
     }
   } catch (error) {
-    rentalRequests = [];
+    unreadNotifications = 0;
   }
 
-  const pendingList = rentalRequests.filter((item) => item.status === 'pending');
-  const unreadNotifications = pendingList.length;
 
   // Добавляем или убираем вещь из избранного
   async function handleToggleFavorite(itemId) {
@@ -218,10 +216,9 @@ export const Catalog = (props) => {
       if (itemPrice !== null) {
         if (itemPrice < savedFilters.priceFrom || itemPrice > savedFilters.priceTo) {
           return false;
-        } 
-      } else if (itemPrice < savedFilters.priceFrom || itemPrice > savedFilters.priceTo) {
-        return false;
+        }
       }
+
 
       if (savedFilters.highRatingOnly && Number(item.rate) < 4.8) {
         return false;

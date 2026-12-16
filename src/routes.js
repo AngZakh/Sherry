@@ -18,6 +18,8 @@ export const DEFAULT_VIEW_PANELS = {
   PROFILE: 'profile',
   BOOKING: 'booking',
   NEW_ITEM: 'new_item',
+  NOTIFICATIONS: 'notifications',
+  FAVORITES: 'favorites',
 };
 
 export const routes = RoutesConfig.create([
@@ -31,6 +33,8 @@ export const routes = RoutesConfig.create([
       createPanel(DEFAULT_VIEW_PANELS.PROFILE, '/profile', []),
       createPanel(DEFAULT_VIEW_PANELS.BOOKING, '/booking', []),
       createPanel(DEFAULT_VIEW_PANELS.NEW_ITEM, '/new-item', []),
+      createPanel(DEFAULT_VIEW_PANELS.NOTIFICATIONS, '/notifications', []),
+      createPanel(DEFAULT_VIEW_PANELS.FAVORITES, '/favorites', []),
     ]),
   ]),
 ]);

@@ -52,6 +52,31 @@ export const Map = (props) => {
   const [searchText, setSearchText] = useState(() => localStorage.getItem('map_search') || '');
   const [shownCount, setShownCount] = useState(PAGE_STEP);
   const [items, setItems] = useState(MAP_ITEMS);
+  const [districtsCoords, setDistrictsCoords] = useState(DISTRICTS_COORDS);
+  const userCity = localStorage.getItem('user_city') || 'Пермь';
+  useEffect(() => {
+    fetch(`${API_URL}/api/districts?city=${encodeURIComponent(userCity)}`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => {
+        if (!Array.isArray(data) || data.length === 0) return;
+        const coordsMap = {};
+        data.forEach((d) => {
+          if (d.lat != null && d.lng != null) {
+            const cleanName = d.name.replace(/\s*район$/i, '').trim();
+            coordsMap[cleanName] = L.latLng(d.lat, d.lng);
+          }
+        });
+        if (Object.keys(coordsMap).length > 0) {
+          setDistrictsCoords(coordsMap);
+          const firstCoords = Object.values(coordsMap)[0];
+          if (mapObjectRef.current && firstCoords) {
+            mapObjectRef.current.setView(firstCoords, 11);
+          }
+        }
+      })
+      .catch(() => {});
+  }, [userCity]);
+  
   useEffect(() => {
     async function loadMapItems() {
       try {
@@ -97,18 +122,16 @@ export const Map = (props) => {
   const districtPinsRef = useRef({});
 
   // Считаем новые заявки для колокольчика
-  let rentalRequests = [];
+  let unreadNotifications = 0;
   try {
-    const parsed = JSON.parse(localStorage.getItem('rental_requests'));
-    if (Array.isArray(parsed)) {
-      rentalRequests = parsed;
+    const savedNotifs = JSON.parse(localStorage.getItem('notifications_list'));
+    if (Array.isArray(savedNotifs)) {
+      unreadNotifications = savedNotifs.filter((item) => item.unread).length;
     }
   } catch (error) {
-    rentalRequests = [];
+    unreadNotifications = 0;
   }
 
-  const pendingList = rentalRequests.filter((item) => item.status === 'pending');
-  const unreadNotifications = pendingList.length;
 
   // Обновляем выбранный район при возврате из экрана фильтров
   useEffect(() => {
@@ -242,7 +265,7 @@ export const Map = (props) => {
 
     if (!isSearchActive) return;
 
-    Object.entries(DISTRICTS_COORDS).forEach(([districtName, coords]) => {
+    Object.entries(districtsCoords).forEach(([districtName, coords]) => {
       const count = countsByDistrict[districtName] || 0;
       if (count === 0) return;
 
@@ -269,19 +292,20 @@ export const Map = (props) => {
 
       districtPinsRef.current[districtName] = marker;
     });
-  }, [matchedItems, selectedDistrict, isSearchActive]);
+  }, [matchedItems, selectedDistrict, isSearchActive, districtsCoords]);
 
   // Плавно приближаем карту к выбранному району
   useEffect(() => {
     const map = mapObjectRef.current;
     if (!map) return;
 
-    if (selectedDistrict && DISTRICTS_COORDS[selectedDistrict]) {
-      map.flyTo(DISTRICTS_COORDS[selectedDistrict], 13, { duration: 0.8 });
+    if (selectedDistrict && districtsCoords[selectedDistrict]) {
+      map.flyTo(districtsCoords[selectedDistrict], 13, { duration: 0.8 });
     } else {
       map.flyTo(CITY_CENTER, 11, { duration: 0.8 });
     }
-  }, [selectedDistrict]);
+  }, [selectedDistrict, districtsCoords]);
+
 
   // Переход на карточку товара
   function handleOpenItem(item) {

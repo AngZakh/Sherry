@@ -171,6 +171,27 @@ export const Item = (props) => {
     }
   }, [selectedItem?.id]);
 
+  useEffect(() => {
+    if (!dbDetail) return;
+    if (dbDetail.status) setIsPublished(dbDetail.status === 'active');
+
+    if (Array.isArray(dbDetail.booked_ranges)) {
+      const timestamps = [];
+      dbDetail.booked_ranges.forEach((range) => {
+        const [sy, sm, sd] = range.start.split('-').map(Number);
+        const [ey, em, ed] = range.end.split('-').map(Number);
+        const cur = new Date(sy, sm - 1, sd);
+        const last = new Date(ey, em - 1, ed);
+        while (cur.getTime() <= last.getTime()) {
+          timestamps.push(cur.getTime());
+          cur.setDate(cur.getDate() + 1);
+        }
+      });
+      setBookedTimestamps(timestamps);
+    }
+  }, [dbDetail]);
+
+
   const details = ITEMS_DETAILS[itemId] || {
     subtitle: '',
     aboutTitle: 'О вещи',
@@ -303,15 +324,7 @@ export const Item = (props) => {
 
 
   // Занятые дни в календаре
-  const [bookedTimestamps, setBookedTimestamps] = useState(() => {
-    const d1 = new Date(today);
-    d1.setDate(today.getDate() + 4);
-    const d2 = new Date(today);
-    d2.setDate(today.getDate() + 5);
-    const d3 = new Date(today);
-    d3.setDate(today.getDate() + 6);
-    return [d1.getTime(), d2.getTime(), d3.getTime()];
-  });
+  const [bookedTimestamps, setBookedTimestamps] = useState([]);
 
   // Выбранные даты аренды по умолчанию
   const [startDate, setStartDate] = useState(() => {
@@ -1006,14 +1019,35 @@ export const Item = (props) => {
             >
               Редактировать объявление
             </button>
-
             <button
               type="button"
               className="btn-item-secondary"
-              onClick={() => setIsPublished(!isPublished)}
+              onClick={async () => {
+                const nextPublished = !isPublished;
+                setIsPublished(nextPublished);
+
+                try {
+                  const overrides = JSON.parse(localStorage.getItem('my_items_status')) || {};
+                  overrides[itemId] = nextPublished ? 'Активно' : 'Снято с публикации';
+                  localStorage.setItem('my_items_status', JSON.stringify(overrides));
+                } catch (e) {}
+
+                const token = localStorage.getItem('vk_token');
+                if (token && typeof itemId === 'number') {
+                  await fetch(`${API_URL}/api/items/${itemId}`, {
+                    method: 'PATCH',
+                    headers: {
+                      'Content-Type': 'application/json',
+                      Authorization: `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({ status: nextPublished ? 'active' : 'hidden' }),
+                  }).catch(() => {});
+                }
+              }}
             >
               {isPublished ? 'Снять с публикации' : 'Опубликовать снова'}
             </button>
+
           </div>
         ) : (
           <div className="item-bottom-actions">

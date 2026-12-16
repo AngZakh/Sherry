@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { router } from '../routes';
+import { API_URL } from '../api';
 
 // Список районов города
-const DISTRICTS = [
+const DEFAULT_DISTRICTS = [
   'Весь город',
   'Ленинский район',
   'Свердловский район',
@@ -90,7 +91,23 @@ function formatDateLabel(dateObj) {
 }
 export const Filters = (props) => {
   const today = clearTime(new Date());
+  const userCity = localStorage.getItem('user_city') || 'Пермь';
 
+  const [districtsList, setDistrictsList] = useState(DEFAULT_DISTRICTS);
+
+  useEffect(() => {
+    fetch(`${API_URL}/api/districts?city=${encodeURIComponent(userCity)}`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          const names = data.map((d) =>
+            d.name.endsWith('район') ? d.name : `${d.name} район`
+          );
+          setDistrictsList(['Весь город', ...names]);
+        }
+      })
+      .catch(() => {});
+  }, [userCity]);
   // Читаем ранее сохранённые фильтры из памяти вкладки
   let saved = null;
   try {
@@ -98,7 +115,11 @@ export const Filters = (props) => {
   } catch (error) {
     saved = null;
   }
-  const myDistrict = localStorage.getItem('user_district') || 'Ленинский район';
+  const savedDistrict = localStorage.getItem('user_district');
+  const myDistrict = savedDistrict
+    ? (savedDistrict.endsWith('район') ? savedDistrict : `${savedDistrict} район`)
+    : (districtsList[1] || 'Ленинский район');
+
   
   let startDistrict = 'Весь город';
   if (saved && saved.district) {
@@ -286,7 +307,7 @@ export const Filters = (props) => {
                 value={district}
                 onChange={(e) => setDistrict(e.target.value)}
               >
-                {DISTRICTS.map((item) => (
+                {districtsList.map((item) => (
                   <option key={item} value={item}>
                     {item}
                   </option>

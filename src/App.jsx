@@ -1,10 +1,9 @@
 import { useState, useEffect } from 'react';
 import bridge from '@vkontakte/vk-bridge';
 import { useActiveVkuiLocation } from '@vkontakte/vk-mini-apps-router';
-import { detectAndSaveUserDistrict } from './utils/geo';
 
 import {
-  Login, Catalog, Filters, Map, Item, Profile, Booking, NewItem,
+  Login, Catalog, Filters, Map, Item, Profile, Booking, NewItem, Favorites, Notifications,
 } from './panels';
 import { DEFAULT_VIEW_PANELS } from './routes';
 
@@ -15,7 +14,6 @@ export const App = () => {
   const [fetchedUser, setUser] = useState(null);
 
   useEffect(() => {
-    detectAndSaveUserDistrict();
     const timeout = setTimeout(() => {
       setUser(null);
     }, 5000);
@@ -43,6 +41,8 @@ export const App = () => {
       {activePanel === DEFAULT_VIEW_PANELS.PROFILE && <Profile id={DEFAULT_VIEW_PANELS.PROFILE} fetchedUser={fetchedUser} />}
       {activePanel === DEFAULT_VIEW_PANELS.BOOKING && <Booking id={DEFAULT_VIEW_PANELS.BOOKING} />}
       {activePanel === DEFAULT_VIEW_PANELS.NEW_ITEM && <NewItem id={DEFAULT_VIEW_PANELS.NEW_ITEM} />}
+      {activePanel === DEFAULT_VIEW_PANELS.FAVORITES && <Favorites id={DEFAULT_VIEW_PANELS.FAVORITES} />}
+      {activePanel === DEFAULT_VIEW_PANELS.NOTIFICATIONS && <Notifications id={DEFAULT_VIEW_PANELS.NOTIFICATIONS} />}
     </div>
   );
 };

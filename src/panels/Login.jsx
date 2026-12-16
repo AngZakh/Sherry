@@ -4,8 +4,12 @@ import { router } from '../routes';
 import { API_URL } from '../api';
 
 // Режим работы: 'test' для проверки в браузере, 'vk' для запуска внутри ВКонтакте
-const AUTH_MODE = 'vk';
-const APP_ID = 12345;
+const isVkEnvironment =
+  bridge.isEmbedded() ||
+  bridge.isWebView() ||
+  window.location.search.includes('vk_app_id');
+
+const AUTH_MODE = isVkEnvironment ? 'vk' : 'test';
 
 // Данные тестового пользователя
 const TEST_USER = {
@@ -54,7 +58,8 @@ export const Login = (props) => {
       // Отправляем данные на твой бэкенд и получаем реальный JWT-токен
       const response = await fetch(`${API_URL}/api/auth/vk`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json',
+         },
         body: JSON.stringify({
           vk_id: userData.id,
           first_name: userData.first_name,
